@@ -144,7 +144,7 @@ Bravos Barbearia was developed collaboratively as a full-stack project. The resp
 
 | Contributor | Primary focus | Links |
 | --- | --- | --- |
-| **Arthur Meneses** | Full-stack development with a quality-oriented focus: requirements analysis, feature definition, user-centered flows, and reliability considerations such as validation, error handling, and expected user behavior. | [GitHub](https://github.com/arthurdtz) · [LinkedIn](https://www.linkedin.com/in/arthurdtz/) |
+| **Arthur Meneses** | Contributed to product and UX, helped define the user flow, and set up the Gemini API key and prompt. | [GitHub](https://github.com/arthurdtz) · [LinkedIn](https://www.linkedin.com/in/arthurdtz/) |
 | **Ryan Alves** | Full-stack development with a data-oriented focus: initial product concept, data modeling, and persistence/database-related decisions. | [GitHub](https://github.com/ryan-alvess) · [LinkedIn](https://www.linkedin.com/in/ryan-alves-7092a9324/) |
 
 ## License
