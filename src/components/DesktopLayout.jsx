@@ -43,8 +43,8 @@ export default function DesktopLayout({ tela, children }) {
                 <line x1="32" y1="38" x2="32" y2="48" stroke="#C9A84C" strokeWidth="2" strokeLinecap="round" />
               </svg>
               <div>
-                <p className="dl-logo__sub">BARBEARIA</p>
-                <h1 className="dl-logo__nome">BRAVOS</h1>
+                <p className="dl-logo__sub">VISAGISMO COM IA</p>
+                <h1 className="dl-logo__nome">NAVALHE</h1>
               </div>
             </div>
 

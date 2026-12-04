@@ -1,21 +1,16 @@
 {
-  "name": "totem-barbearia",
+  "name": "navalhe",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"vite --host 0.0.0.0\" \"nodemon server.js\"",
-    "online": "powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./start_online.ps1",
-    "offline": "powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File ./stop_online.ps1",
+    "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
-    "cors": "^2.8.6",
-    "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "node-fetch": "^3.3.2",
+    "@supabase/supabase-js": "^2.120.0",
     "prop-types": "^15.8.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -26,13 +21,11 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
-    "concurrently": "^10.0.0",
     "eslint": "^9.13.0",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.14",
     "globals": "^15.11.0",
-    "nodemon": "^3.1.14",
     "vite": "^5.4.10"
   }
 }

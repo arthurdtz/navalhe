@@ -1,189 +1,145 @@
 // =====================================================
-// BRAVOS BARBEARIA — Cliente de API
+// NAVALHE — Cliente de API
 // src/lib/api.js
 //
-// Todas as chamadas HTTP passam por aqui.
-// Facilita: troca de base URL, auth headers, logs.
+// Geração: Gemini direto do navegador (src/lib/gemini.js).
+// Favoritos: Supabase. A linha vai na tabela "favoritos" e a
+// imagem no bucket privado "favoritos", na pasta <id do usuário>/.
+// As regras RLS (supabase/setup.sql) só deixam cada pessoa
+// ler e apagar os próprios favoritos.
 // =====================================================
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+import { supabase } from "./supabase";
+import { ApiError } from "./gemini";
 
-// Timeout padrão para geração de imagem (Gemini pode levar ~60s)
-const TIMEOUT_GERACAO = 120_000;
-const TIMEOUT_PADRAO = 10_000;
+export { gerarCorte, ApiError } from "./gemini";
 
-// ─── UTILITÁRIO INTERNO ───────────────────────────────────────
+const BUCKET = "favoritos";
+const MAX_FAVORITOS = 50;
 
-async function fetchComTimeout(url, options, timeoutMs) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      let mensagem = `HTTP ${res.status}`;
-      let resetEm;
-      let semCota = false;
-      try {
-        const corpo = await res.json();
-        mensagem = corpo.erro ?? corpo.error?.message ?? mensagem;
-        resetEm = corpo.resetEm;
-        semCota = !!corpo.semCota;
-      } catch {
-        // res não era JSON, mantém mensagem genérica
-      }
-      throw new ApiError(mensagem, res.status, resetEm, semCota);
-    }
-
-    return res.json();
-  } catch (err) {
-    clearTimeout(timer);
-    if (err.name === "AbortError") throw new ApiError("Tempo esgotado. Tente novamente.", 408);
-    throw err;
-  }
+function exigirSupabase() {
+  if (!supabase) throw new ApiError("Login não configurado neste site.", 503);
+  return supabase;
 }
 
-// ─── CLASSE DE ERRO CUSTOMIZADA ───────────────────────────────
-
-export class ApiError extends Error {
-  constructor(mensagem, status = 500, resetEm = null, semCota = false) {
-    super(mensagem);
-    this.name = "ApiError";
-    this.status = status;
-    this.resetEm = resetEm; // segundos sugeridos para retry (429 transitório)
-    this.semCota = semCota; // true = créditos/cota esgotados (não recuperável)
-  }
+function falha(error, contexto) {
+  console.error(`[Favoritos] ${contexto}:`, error);
+  return new ApiError(`Não foi possível ${contexto}.`, error?.status ?? 500);
 }
 
-// ─── ENDPOINTS ────────────────────────────────────────────────
-
-/**
- * Gera um corte aplicado na foto do usuário.
- *
- * @param {Object} params
- * @param {string} params.fotoBase64      - Imagem do usuário (sem prefixo data:)
- * @param {Object} params.corte           - Objeto Corte do catálogo
- * @param {string} params.rosto           - Formato do rosto
- * @param {string} params.estilo          - Vibe escolhida
- * @param {string} params.servico         - "cabelo" | "barba" | "ambos"
- * @returns {Promise<{ imagemBase64: string }>}
- */
-export async function gerarCorte({ fotoBase64, corte, rosto, estilo, servico }) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/gerar-corte`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fotoBase64, corte, rosto, estilo, servico }),
-    },
-    TIMEOUT_GERACAO
-  );
+async function dataUrlParaBlob(dataUrl) {
+  const res = await fetch(dataUrl);
+  return res.blob();
 }
 
-/**
- * Gera uma variação de um corte específico.
- * O backend usa `variationSeed` para criar prompts diferentes
- * mas temáticamente coerentes com o corte base.
- *
- * @param {Object} params
- * @param {string} params.fotoBase64
- * @param {Object} params.corteBase       - Corte "pai" que o usuário gostou
- * @param {number} params.variationSeed   - 1, 2 ou 3 (define qual variação)
- * @param {string} params.rosto
- * @param {string} params.estilo
- * @param {string} params.servico
- * @returns {Promise<{ imagemBase64: string }>}
- */
-export async function gerarVariacao({
-  fotoBase64,
-  corteBase,
-  variationSeed,
-  rosto,
-  estilo,
-  servico,
-}) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/gerar-variacao`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fotoBase64, corteBase, variationSeed, rosto, estilo, servico }),
-    },
-    TIMEOUT_GERACAO
-  );
+function blobParaDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(leitor.result);
+    leitor.onerror = () => reject(leitor.error);
+    leitor.readAsDataURL(blob);
+  });
 }
 
-/**
- * Login / criação de conta simples por nome.
- *
- * @param {string} nome
- * @returns {Promise<{ usuario: { id: string, nome: string } }>}
- */
-export async function login(nome) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/login`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome }),
-    },
-    TIMEOUT_PADRAO
-  );
-}
-
-/**
- * Health check do servidor.
- * @returns {Promise<{ status: string, modelo: string }>}
- */
-export async function healthCheck() {
-  return fetchComTimeout(`${BASE_URL}/`, {}, TIMEOUT_PADRAO);
+function extensaoDe(mime) {
+  return { "image/png": "png", "image/webp": "webp" }[mime] ?? "jpg";
 }
 
 // ─── FAVORITOS ────────────────────────────────────────────────
 
 /**
- * Busca todos os favoritos de um usuário.
+ * Busca todos os favoritos do usuário logado.
  * @param {string} usuarioId
  * @returns {Promise<{ favoritos: Array }>}
  */
 export async function buscarFavoritos(usuarioId) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/favoritos/${usuarioId}`,
-    {},
-    TIMEOUT_PADRAO
+  const sb = exigirSupabase();
+  const { data, error } = await sb
+    .from("favoritos")
+    .select("*")
+    .eq("user_id", usuarioId)
+    .order("saved_at", { ascending: false })
+    .limit(MAX_FAVORITOS);
+  if (error) throw falha(error, "carregar os favoritos");
+
+  const favoritos = await Promise.all(
+    data.map(async (linha) => {
+      const { data: blob, error: erroImg } = await sb.storage.from(BUCKET).download(linha.imagem_path);
+      if (erroImg) {
+        console.warn("[Favoritos] imagem indisponível:", linha.imagem_path, erroImg);
+        return null;
+      }
+      return {
+        id: linha.id,
+        imagemBase64: await blobParaDataUrl(blob),
+        corteNome: linha.corte_nome,
+        origemId: linha.origem_id,
+        corteObj: linha.corte_obj,
+        rosto: linha.rosto,
+        estilo: linha.estilo,
+        servico: linha.servico,
+        savedAt: linha.saved_at,
+      };
+    })
   );
+  return { favoritos: favoritos.filter(Boolean) };
 }
 
 /**
  * Salva um item nos favoritos.
  * @param {string} usuarioId
- * @param {{ id, imagemBase64, corteNome, origemId, rosto, estilo, criadoEm }} item
+ * @param {{ id, imagemBase64, corteNome, origemId, corteObj, rosto, estilo, servico }} item
  * @returns {Promise<{ ok: boolean, duplicata?: boolean }>}
  */
 export async function salvarFavorito(usuarioId, item) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/favoritos/${usuarioId}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(item),
-    },
-    TIMEOUT_PADRAO
-  );
+  const sb = exigirSupabase();
+  if (!item?.id || !item?.imagemBase64) throw new ApiError("id e imagemBase64 são obrigatórios", 400);
+
+  const blob = await dataUrlParaBlob(item.imagemBase64);
+  const caminho = `${usuarioId}/${item.id}.${extensaoDe(blob.type)}`;
+
+  const { error: erroUpload } = await sb.storage
+    .from(BUCKET)
+    .upload(caminho, blob, { contentType: blob.type, upsert: true });
+  if (erroUpload) throw falha(erroUpload, "salvar a imagem do favorito");
+
+  const { error } = await sb.from("favoritos").insert({
+    id: item.id,
+    user_id: usuarioId,
+    imagem_path: caminho,
+    corte_nome: item.corteNome ?? "",
+    origem_id: item.origemId ?? null,
+    corte_obj: item.corteObj ?? null,
+    rosto: item.rosto ?? null,
+    estilo: item.estilo ?? null,
+    servico: item.servico ?? null,
+  });
+  // 23505 = chave duplicada: o favorito já existia
+  if (error?.code === "23505") return { ok: true, duplicata: true };
+  if (error) throw falha(error, "salvar o favorito");
+  return { ok: true };
 }
 
 /**
- * Remove um item dos favoritos.
+ * Remove um item dos favoritos (linha e imagem).
  * @param {string} usuarioId
  * @param {string} itemId
  * @returns {Promise<{ ok: boolean }>}
  */
 export async function removerFavorito(usuarioId, itemId) {
-  return fetchComTimeout(
-    `${BASE_URL}/api/favoritos/${usuarioId}/${itemId}`,
-    { method: "DELETE" },
-    TIMEOUT_PADRAO
-  );
+  const sb = exigirSupabase();
+  const { data, error } = await sb
+    .from("favoritos")
+    .delete()
+    .eq("user_id", usuarioId)
+    .eq("id", itemId)
+    .select("imagem_path");
+  if (error) throw falha(error, "remover o favorito");
+
+  const caminhos = (data ?? []).map(l => l.imagem_path).filter(Boolean);
+  if (caminhos.length) {
+    const { error: erroImg } = await sb.storage.from(BUCKET).remove(caminhos);
+    if (erroImg) console.warn("[Favoritos] imagem não removida:", erroImg);
+  }
+  return { ok: true };
 }

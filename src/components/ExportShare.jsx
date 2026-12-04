@@ -1,7 +1,7 @@
 // src/components/ExportShare.jsx
 // ─────────────────────────────────────────────────────────────
 // Montagem + compartilhamento da imagem final.
-//   • Usa <canvas> para compor: imagem gerada + logo BRAVOS +
+//   • Usa <canvas> para compor: imagem gerada + logo NAVALHE +
 //     nome do corte + frase emocional.
 //   • Botão "Salvar foto"  → baixa o canvas como PNG.
 //   • Botão "Compartilhar" → Web Share API (mobile/totem); faz
@@ -110,14 +110,14 @@ async function montarCanvas({ imagemSrc, corteNome, frase }) {
     ctx.fillStyle = "#C9A84C";
     ctx.font = "600 26px 'DM Sans', Arial, sans-serif";
     ctx.letterSpacing = "8px";
-    ctx.fillText("B A R B E A R I A", cx, cursorY);
+    ctx.fillText("VISAGISMO COM IA", cx, cursorY);
 
     // Logo / nome marca
     cursorY += 80;
     ctx.fillStyle = "#F0EDE8";
     ctx.font = "italic 700 84px 'Cormorant Garamond', Georgia, serif";
     ctx.letterSpacing = "10px";
-    ctx.fillText("BRAVOS", cx, cursorY);
+    ctx.fillText("NAVALHE", cx, cursorY);
 
     // Linha divisória dourada
     cursorY += 36;
@@ -180,7 +180,7 @@ export default function ExportShare({
         return blob;
     }, [imagemSrc, corteNome, frase]);
 
-    const nomeArquivo = `bravos-${(corteNome || "corte")
+    const nomeArquivo = `navalhe-${(corteNome || "corte")
         .replace(/\s+/g, "-")
         .toLowerCase()}.png`;
 
@@ -213,8 +213,8 @@ export default function ExportShare({
             const file = new File([blob], nomeArquivo, { type: "image/png" });
 
             const dados = {
-                title: "BRAVOS Barbearia",
-                text: corteNome ? `Meu próximo corte: ${corteNome} ✂️` : "Meu próximo corte na BRAVOS ✂️",
+                title: "Navalhe",
+                text: corteNome ? `Meu próximo corte: ${corteNome} ✂️` : "Meu próximo corte, testado no Navalhe ✂️",
             };
 
             // Web Share API com arquivo (mobile/totem moderno)

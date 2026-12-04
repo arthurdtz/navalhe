@@ -1,5 +1,5 @@
 // =====================================================
-// BRAVOS BARBEARIA — Hook de Webcam
+// NAVALHE — Hook de Webcam
 // src/hooks/useWebcam.js
 //
 // Isola toda a lógica de câmera fora do App.jsx.

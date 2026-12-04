@@ -1,5 +1,7 @@
 // src/App.jsx
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { supabase, paraUsuario } from "./lib/supabase";
+import { lerChaveGemini } from "./lib/gemini";
 import {
   useAppStore,
   TELAS,
@@ -51,10 +53,30 @@ export default function App() {
 
   const { gerarBatchInicial, gerarVariacoes, regenerarCard } = useGerador();
 
-  const handleLogin = useCallback((novoUsuario) => {
-    setUsuario(novoUsuario);
+  // Sessão do Supabase: o próprio supabase-js guarda e renova o login.
+  const [carregandoSessao, setCarregandoSessao] = useState(Boolean(supabase));
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((evento, session) => {
+      setUsuario(paraUsuario(session?.user));
+      setCarregandoSessao(false);
+      if (evento === "SIGNED_OUT") {
+        reiniciar(); // volta para a tela de entrada e limpa a sessão de fotos
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [setUsuario, reiniciar]);
+
+  // Sem login ou sem chave, só a tela de entrada fica disponível.
+  useEffect(() => {
+    if (!carregandoSessao && tela !== TELAS.IDLE && (!usuario || !lerChaveGemini())) {
+      irPara(TELAS.IDLE);
+    }
+  }, [carregandoSessao, tela, usuario, irPara]);
+
+  const handleContinuar = useCallback(() => {
     irPara(TELAS.FOTO);
-  }, [setUsuario, irPara]);
+  }, [irPara]);
 
   const handleFoto = useCallback((fotoBase64) => {
     setSessao({ fotoBase64, fotoPreview: fotoBase64 });
@@ -93,7 +115,11 @@ export default function App() {
       <style>{globalStyles}</style>
 
       {tela === TELAS.IDLE && (
-        <ScreenLogin onLogin={handleLogin} />
+        <ScreenLogin
+          usuario={usuario}
+          carregandoSessao={carregandoSessao}
+          onContinuar={handleContinuar}
+        />
       )}
 
       {tela !== TELAS.IDLE && (

@@ -1,5 +1,5 @@
 // =====================================================
-// BRAVOS BARBEARIA — Catálogo de Cortes
+// NAVALHE — Catálogo de Cortes
 // src/data/estilos.js
 // =====================================================
 

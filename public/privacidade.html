@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de privacidade · Navalhe</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0; background: #08080A; color: #F0EDE8;
+      font: 16px/1.7 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-family: Georgia, serif; font-style: italic; font-weight: 400; font-size: 40px; margin: 0 0 4px; }
+    h2 { font-size: 18px; color: #C9A84C; margin: 36px 0 8px; }
+    p, li { color: rgba(240,237,232,0.82); }
+    a { color: #C9A84C; }
+    .data { color: rgba(240,237,232,0.45); font-size: 14px; margin: 0 0 32px; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid rgba(201,168,76,0.15); }
+    th { color: #C9A84C; font-weight: 500; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Navalhe</h1>
+  <p class="data">Política de privacidade · atualizada em 4 de dezembro de 2026</p>
+
+  <p>
+    O Navalhe é um projeto pessoal e de portfólio que mostra, com inteligência artificial,
+    como um corte de cabelo ou de barba ficaria em você. Esta página explica quais dados o
+    site usa, para quê e como apagá-los.
+  </p>
+
+  <h2>Quais dados usamos</h2>
+  <table>
+    <tr><th>Dado</th><th>Para quê</th><th>Onde fica</th></tr>
+    <tr>
+      <td>Nome, e-mail e foto da sua conta Google</td>
+      <td>Identificar você no login e separar os seus favoritos dos de outras pessoas</td>
+      <td>Supabase (servidor em São Paulo)</td>
+    </tr>
+    <tr>
+      <td>Foto do rosto que você tira ou envia</td>
+      <td>Gerar a prévia do corte</td>
+      <td>Enviada do seu navegador direto ao Google Gemini, com a sua própria chave. Não guardamos essa foto.</td>
+    </tr>
+    <tr>
+      <td>Imagens que você salva nos favoritos</td>
+      <td>Mostrar seus favoritos quando você voltar</td>
+      <td>Supabase, em uma área privada que só a sua conta acessa</td>
+    </tr>
+    <tr>
+      <td>Sua chave do Gemini</td>
+      <td>Fazer a chamada à IA em seu nome</td>
+      <td>Só na aba aberta do seu navegador. Ela some quando você fecha a aba e nunca é enviada ao Navalhe.</td>
+    </tr>
+  </table>
+
+  <h2>O que não fazemos</h2>
+  <ul>
+    <li>Não vendemos nem compartilhamos seus dados com anunciantes.</li>
+    <li>Não usamos cookies de rastreamento nem ferramentas de análise.</li>
+    <li>Não usamos suas fotos para treinar modelos.</li>
+  </ul>
+
+  <h2>Serviços de terceiros</h2>
+  <p>
+    O login é feito pelo Google e pelo Supabase. A geração de imagem é feita pelo Google Gemini,
+    sob a sua conta e os termos do Google. As fontes da página vêm do Google Fonts.
+  </p>
+
+  <h2>Como apagar seus dados</h2>
+  <ul>
+    <li>Cada favorito pode ser removido pelo próprio site; a imagem é apagada junto.</li>
+    <li>
+      Para apagar a conta inteira, peça pelo contato abaixo. Apagamos a conta e todos os
+      favoritos em até 15 dias.
+    </li>
+    <li>
+      Você também pode remover o acesso do Navalhe à sua conta Google em
+      <a href="https://myaccount.google.com/connections" rel="noreferrer">myaccount.google.com/connections</a>.
+    </li>
+  </ul>
+
+  <h2>Seus direitos (LGPD)</h2>
+  <p>
+    Você pode pedir acesso, correção ou exclusão dos seus dados, e saber com quem eles são
+    compartilhados, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).
+  </p>
+
+  <h2>Contato</h2>
+  <p>
+    Responsável: Arthur Meneses ·
+    <a href="https://github.com/arthurdtz" rel="noreferrer">github.com/arthurdtz</a>
+  </p>
+
+  <p><a href="./">← Voltar para o Navalhe</a></p>
+</main>
+</body>
+</html>

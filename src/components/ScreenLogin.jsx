@@ -1,21 +1,48 @@
 // src/components/ScreenLogin.jsx
 import PropTypes from "prop-types";
 import { useState, useRef, useEffect } from "react";
+import { entrarComGoogle, sair, supabaseConfigurado } from "../lib/supabase";
+import { lerChaveGemini, salvarChaveGemini, apagarChaveGemini } from "../lib/gemini";
 
-export default function ScreenLogin({ onLogin }) {
-  const [nome, setNome] = useState("");
+// Passo 1: entrar com Google. Passo 2: informar a chave do Gemini.
+export default function ScreenLogin({ usuario, carregandoSessao, onContinuar }) {
+  const [chave, setChave] = useState(lerChaveGemini);
   const [erro, setErro] = useState("");
   const [focused, setFocused] = useState(false);
+  const [entrando, setEntrando] = useState(false);
   const inputRef = useRef(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => { if (usuario) inputRef.current?.focus(); }, [usuario]);
+
+  async function handleGoogle() {
+    setErro("");
+    setEntrando(true);
+    try {
+      await entrarComGoogle(); // redireciona para o Google
+    } catch (e) {
+      console.error(e);
+      setErro("Não foi possível abrir o login do Google.");
+      setEntrando(false);
+    }
+  }
 
   function handleSubmit(e) {
     e?.preventDefault();
-    const n = nome.trim();
-    if (!n) { setErro("Digite seu nome para continuar."); return; }
+    // Limpa o que costuma vir junto ao copiar: espaços, aspas e "GEMINI_API_KEY=".
+    // O formato exato não é checado aqui: quem diz se a chave vale é o Google
+    // (gemini.js traduz a resposta "chave inválida").
+    const c = chave.trim().replace(/^[A-Z_]+\s*=\s*/, "").replace(/^["']|["']$/g, "").trim();
+    if (!c) { setErro("Cole sua chave do Gemini para continuar."); return; }
+    if (/\s/.test(c) || c.length < 20) { setErro("Essa chave parece incompleta. Copie de novo no AI Studio."); return; }
     setErro("");
-    onLogin({ id: `u_${Date.now()}`, nome: n });
+    salvarChaveGemini(c);
+    onContinuar();
+  }
+
+  async function handleSair() {
+    apagarChaveGemini();
+    setChave("");
+    await sair();
   }
 
   return (
@@ -83,64 +110,100 @@ export default function ScreenLogin({ onLogin }) {
           </svg>
         </div>
 
-        <p style={s.tagline}>BARBEARIA</p>
-        <h1 style={s.titulo}>BRAVOS</h1>
+        <p style={s.tagline}>VISAGISMO COM IA</p>
+        <h1 style={s.titulo}>NAVALHE</h1>
         <div style={s.divider} />
         <p style={s.subtitulo}>Visualize seu próximo corte antes de entrar na cadeira.</p>
 
         {/* Form */}
-        <div style={s.form}>
-          <div style={s.inputWrap}>
-            <label style={s.label} htmlFor="nome-input">SEU NOME</label>
-            <input
-              id="nome-input"
-              ref={inputRef}
-              type="text"
-              value={nome}
-              onChange={e => { setNome(e.target.value); setErro(""); }}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-              onKeyDown={e => e.key === "Enter" && handleSubmit()}
-              placeholder="Como devemos te chamar?"
-              style={{
-                ...s.input,
-                borderColor: focused ? "#C9A84C" : erro ? "#E57373" : "rgba(201,168,76,0.15)",
-                boxShadow: focused
-                  ? "0 0 0 4px rgba(201,168,76,0.12), 0 0 24px rgba(201,168,76,0.18)"
-                  : "0 0 0 0 rgba(201,168,76,0)",
-              }}
-              maxLength={40}
-              autoComplete="name"
-            />
+        {!supabaseConfigurado ? (
+          <p style={s.aviso}>
+            Login não configurado. Defina VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY
+            (veja docs/DEPLOY.md).
+          </p>
+        ) : carregandoSessao ? (
+          <p style={s.aviso}>Verificando sua sessão…</p>
+        ) : !usuario ? (
+          <div style={s.form}>
+            <button
+              onClick={handleGoogle}
+              disabled={entrando}
+              className="sl-btn"
+              style={{ ...s.btn, opacity: entrando ? 0.5 : 1 }}
+            >
+              <IconGoogle />
+              <span>{entrando ? "ABRINDO O GOOGLE…" : "ENTRAR COM GOOGLE"}</span>
+            </button>
+            {erro && <p style={s.erro}>{erro}</p>}
           </div>
+        ) : (
+          <form style={s.form} onSubmit={handleSubmit}>
+            <p style={s.saudacao}>
+              Olá, {usuario.nome.split(" ")[0]}.{" "}
+              <button type="button" onClick={handleSair} style={s.linkBtn}>Sair</button>
+            </p>
+            <div style={s.inputWrap}>
+              <label style={s.label} htmlFor="chave-input">SUA CHAVE DO GEMINI</label>
+              <input
+                id="chave-input"
+                ref={inputRef}
+                type="password"
+                value={chave}
+                onChange={e => { setChave(e.target.value); setErro(""); }}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                placeholder="Cole aqui a chave do Google AI Studio"
+                style={{
+                  ...s.input,
+                  borderColor: focused ? "#C9A84C" : erro ? "#E57373" : "rgba(201,168,76,0.15)",
+                  boxShadow: focused
+                    ? "0 0 0 4px rgba(201,168,76,0.12), 0 0 24px rgba(201,168,76,0.18)"
+                    : "0 0 0 0 rgba(201,168,76,0)",
+                }}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <p style={s.ajuda}>
+                Fica só nesta aba e vai direto para o Google; nenhum servidor nosso recebe.
+                Crie uma em{" "}
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={s.link}>
+                  aistudio.google.com
+                </a>
+                . A geração de imagem pode exigir cobrança ativa na sua conta Google.
+              </p>
+            </div>
 
-          {erro && <p style={s.erro}>{erro}</p>}
+            {erro && <p style={s.erro}>{erro}</p>}
 
-          <button
-            onClick={handleSubmit}
-            disabled={!nome.trim()}
-            className="sl-btn"
-            style={{
-              ...s.btn,
-              opacity: nome.trim() ? 1 : 0.35,
-              cursor: nome.trim() ? "pointer" : "not-allowed",
-            }}
-          >
-            <span>ENTRAR</span>
-            <ArrowRight />
-          </button>
-        </div>
+            <button
+              type="submit"
+              disabled={!chave.trim()}
+              className="sl-btn"
+              style={{
+                ...s.btn,
+                opacity: chave.trim() ? 1 : 0.35,
+                cursor: chave.trim() ? "pointer" : "not-allowed",
+              }}
+            >
+              <span>CONTINUAR</span>
+              <ArrowRight />
+            </button>
+          </form>
+        )}
 
         <div style={s.rodapeWrap}>
           <div style={s.rodapeLine} />
-          <p style={s.rodape}>Experiência 100% local &amp; gratuita</p>
+          <p style={s.rodape}>
+            Sua foto vai para a IA do Google; só os favoritos ficam salvos na sua conta.{" "}
+            <a href={`${import.meta.env.BASE_URL}privacidade.html`} style={s.link}>Privacidade</a>
+          </p>
           <div style={s.rodapeLine} />
         </div>
       </div>
 
-      {/* Estatísticas decorativas (fundo) */}
+      {/* Destaques decorativos (fundo) */}
       <div style={s.statsRow}>
-        {["847 cortes gerados", "IA em tempo real", "Sem cadastro"].map((t, i) => (
+        {["Login com Google", "IA em tempo real", "Favoritos só seus"].map((t, i) => (
           <div key={i} style={s.statItem}>
             <span style={s.statDot}>◆</span>
             <span style={s.statText}>{t}</span>
@@ -152,8 +215,21 @@ export default function ScreenLogin({ onLogin }) {
 }
 
 ScreenLogin.propTypes = {
-  onLogin: PropTypes.func.isRequired,
+  usuario: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    nome: PropTypes.string.isRequired,
+  }),
+  carregandoSessao: PropTypes.bool,
+  onContinuar: PropTypes.func.isRequired,
 };
+
+function IconGoogle() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#08080A" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
 
 function ArrowRight() {
   return (
@@ -327,6 +403,25 @@ const s = {
     transition: "border-color 0.3s ease, box-shadow 0.4s cubic-bezier(0.16,1,0.3,1)",
     width: "100%",
   },
+  aviso: {
+    fontSize: "13px", color: "rgba(240,237,232,0.6)",
+    textAlign: "center", lineHeight: 1.6,
+    fontFamily: "'DM Sans', sans-serif",
+  },
+  saudacao: {
+    fontSize: "14px", color: "#F0EDE8", textAlign: "center",
+    fontFamily: "'DM Sans', sans-serif",
+  },
+  linkBtn: {
+    background: "none", border: "none", padding: 0,
+    color: "#C9A84C", textDecoration: "underline",
+    fontSize: "13px", marginLeft: "6px",
+  },
+  ajuda: {
+    fontSize: "11px", color: "rgba(240,237,232,0.42)",
+    lineHeight: 1.6, fontFamily: "'DM Sans', sans-serif",
+  },
+  link: { color: "#C9A84C" },
   erro: {
     fontSize: "12px", color: "#E57373",
     textAlign: "center", marginTop: "-4px",
@@ -349,8 +444,8 @@ const s = {
   rodapeLine: { flex: 1, height: "1px", background: "rgba(201,168,76,0.1)" },
   rodape: {
     fontSize: "10px", color: "rgba(240,237,232,0.28)",
-    letterSpacing: "1px", whiteSpace: "nowrap",
-    fontFamily: "'DM Sans', sans-serif",
+    letterSpacing: "0.5px", textAlign: "center", lineHeight: 1.5,
+    maxWidth: "260px", fontFamily: "'DM Sans', sans-serif",
   },
   // Stats
   statsRow: {

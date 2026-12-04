@@ -1,10 +1,10 @@
-# Test Strategy — Bravos Barbearia
+# Test Strategy — Navalhe
 
 > **Status:** Proposed. This document describes the testing strategy planned for the project. Test layers must be marked as implemented in the root README only after they exist, run successfully, and can be inspected in the repository.
 
 ## 1. Purpose
 
-Bravos Barbearia is a full-stack application that generates hairstyle and beard previews from a user photo. This document defines how the project will validate both the deterministic behavior of the application and the non-deterministic behavior of the generative-AI integration.
+Navalhe is a web application that generates hairstyle and beard previews from a user photo. This document defines how the project will validate both the deterministic behavior of the application and the non-deterministic behavior of the generative-AI integration.
 
 The strategy is designed around one central distinction:
 

@@ -1,5 +1,5 @@
 // =====================================================
-// BRAVOS BARBEARIA — Global Store (Zustand)
+// NAVALHE — Global Store (Zustand)
 // src/store/useAppStore.js
 // =====================================================
 
@@ -184,13 +184,18 @@ export const useAppStore = create(
       }),
 
       {
-        name: "bravos-storage",
+        name: "navalhe-storage",
+        // O usuário não é persistido aqui: quem guarda o login é o Supabase.
         partialize: (state) => ({
           favoritos: state.favoritos,
-          usuario: state.usuario,
           historicoCurtidas: state.historicoCurtidas,
         }),
-        version: 1,
+        version: 2,
+        migrate: (estado) => {
+          // v1 guardava o "login por nome"; descarta.
+          if (estado) delete estado.usuario;
+          return estado;
+        },
       }
     )
   )

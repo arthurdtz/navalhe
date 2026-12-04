@@ -101,7 +101,7 @@ export default function LoadingCinematografico({ fotoBase64, visivel }) {
 
           {/* Logo */}
           <div className="lc-logo">
-            <span className="lc-logo__bravos">BRAVOS</span>
+            <span className="lc-logo__marca">NAVALHE</span>
             <span className="lc-logo__ia">IA</span>
           </div>
 
@@ -253,7 +253,7 @@ const css = `
   .lc-logo {
     display: flex; align-items: baseline; gap: 8px;
   }
-  .lc-logo__bravos {
+  .lc-logo__marca {
     font-family: 'Cormorant Garamond', serif;
     font-style: italic; font-size: 28px; font-weight: 400;
     color: #F0EDE8; letter-spacing: 6px;

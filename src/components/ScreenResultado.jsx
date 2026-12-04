@@ -68,6 +68,7 @@ function agruparPorOrigem(cards) {
 const resultadoCardShape = PropTypes.shape({
   id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   status: PropTypes.oneOf(["pending", "loading", "success", "error"]),
+  erro: PropTypes.string,
   imagemBase64: PropTypes.string,
   origemId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   corteNome: PropTypes.string,
@@ -86,7 +87,7 @@ async function baixarImagem(base64, nome) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `bravos-${nome.replace(/\s+/g, "-").toLowerCase()}.jpg`;
+    a.download = `navalhe-${nome.replace(/\s+/g, "-").toLowerCase()}.jpg`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -155,7 +156,9 @@ function HeroCard({ card, isFavorito, onFavoritar, onVariar, onVerDetalhe, estil
           {isError && (
             <div className="hero-error">
               <span style={{ fontSize: 32, color: "#e05252" }}>✕</span>
-              <span style={{ fontSize: 13, color: "rgba(240,237,232,0.5)" }}>Falha ao gerar</span>
+              <span style={{ fontSize: 13, color: "rgba(240,237,232,0.5)", maxWidth: 360, textAlign: "center", lineHeight: 1.5 }}>
+                {card.erro ?? "Falha ao gerar"}
+              </span>
             </div>
           )}
 
@@ -582,7 +585,7 @@ export default function ScreenResultado({
             <IconArrowLeft /><span>Nova foto</span>
           </button>
           <div className="sr-nav__center">
-            <span className="sr-nav__logo">BRAVOS</span>
+            <span className="sr-nav__logo">NAVALHE</span>
             {totalCards > 0 && (
               <span className="sr-nav__count">{totalCards} gerado{totalCards > 1 ? "s" : ""}</span>
             )}
