@@ -1,7 +1,7 @@
 // src/App.jsx
 import { useCallback, useEffect, useState } from "react";
 import { supabase, paraUsuario } from "./lib/supabase";
-import { lerChaveGemini } from "./lib/gemini";
+import { provedorPronto } from "./lib/provedor";
 import {
   useAppStore,
   TELAS,
@@ -69,7 +69,7 @@ export default function App() {
 
   // Sem login ou sem chave, só a tela de entrada fica disponível.
   useEffect(() => {
-    if (!carregandoSessao && tela !== TELAS.IDLE && (!usuario || !lerChaveGemini())) {
+    if (!carregandoSessao && tela !== TELAS.IDLE && (!usuario || !provedorPronto())) {
       irPara(TELAS.IDLE);
     }
   }, [carregandoSessao, tela, usuario, irPara]);

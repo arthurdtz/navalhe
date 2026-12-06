@@ -42,7 +42,7 @@ export class ApiError extends Error {
 }
 
 // ─── HELPERS DE IMAGEM ───────────────────────────────────────
-function normalizarBase64(valor) {
+export function normalizarBase64(valor) {
   if (typeof valor !== "string") return null;
   const match = valor.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (match) return { mimeType: match[1], data: match[2].trim() };
@@ -61,7 +61,7 @@ function extrairImagem(data) {
 }
 
 // ─── PROMPT ──────────────────────────────────────────────────
-function montarPrompt(corte, servico, rosto, estilo, variationContext = null) {
+export function montarPrompt(corte, servico, rosto, estilo, variationContext = null) {
   const restricaoServico =
     servico === "barba"
       ? "ALTERAR: somente a barba e o bigode. NÃO ALTERAR: cabelo, sobrancelhas, cílios."

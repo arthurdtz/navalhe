@@ -90,7 +90,7 @@ export function useGerador() {
         status: "error",
         semCota,
         erro: semCota
-          ? "Créditos da IA esgotados. Configure o billing no Google AI Studio."
+          ? (err.message || "Créditos da IA esgotados.")
           : ehRateLimit
             ? "Limite da IA atingido. Tente novamente em instantes."
             : (err.message ?? "Erro ao gerar imagem"),

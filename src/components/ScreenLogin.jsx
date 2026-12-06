@@ -3,11 +3,17 @@ import PropTypes from "prop-types";
 import { useState, useRef, useEffect } from "react";
 import { entrarComGoogle, sair, supabaseConfigurado } from "../lib/supabase";
 import { lerChaveGemini, salvarChaveGemini, apagarChaveGemini } from "../lib/gemini";
+import { carregarPuter, entrarNoPuter, sairDoPuter, puterCarregado } from "../lib/puter";
+import { salvarProvedor, apagarProvedor, PROVEDORES } from "../lib/provedor";
 
-// Passo 1: entrar com Google. Passo 2: informar a chave do Gemini.
+// Passo 1: entrar com Google.
+// Passo 2: escolher a IA: Puter (grátis, conta Puter) ou a própria chave do Gemini.
 export default function ScreenLogin({ usuario, carregandoSessao, onContinuar }) {
   const [chave, setChave] = useState(lerChaveGemini);
   const [erro, setErro] = useState("");
+  const [erroPuter, setErroPuter] = useState("");
+  // "inicial" → "carregando" (baixando o script) → "pronto" (falta o login no Puter)
+  const [puterEtapa, setPuterEtapa] = useState("inicial");
   const [focused, setFocused] = useState(false);
   const [entrando, setEntrando] = useState(false);
   const inputRef = useRef(null);
@@ -36,13 +42,57 @@ export default function ScreenLogin({ usuario, carregandoSessao, onContinuar }) 
     if (/\s/.test(c) || c.length < 20) { setErro("Essa chave parece incompleta. Copie de novo no AI Studio."); return; }
     setErro("");
     salvarChaveGemini(c);
+    salvarProvedor(PROVEDORES.GEMINI);
+    // Se o script do Puter já foi carregado nesta aba, recarrega a página para
+    // tirá-lo antes de usar a chave (script de terceiros conseguiria lê-la).
+    if (puterCarregado()) { window.location.reload(); return; }
     onContinuar();
   }
 
-  async function handleSair() {
-    apagarChaveGemini();
+  // Clique 1: carrega o Puter. Se já houver login no Puter, segue direto.
+  // O login fica num segundo clique porque o navegador só abre a janela
+  // do Puter quando ela vem direto de um clique.
+  async function handlePuter() {
+    setErroPuter("");
+    apagarChaveGemini(); // a chave não fica na aba junto com o script do Puter
     setChave("");
+    setPuterEtapa("carregando");
+    try {
+      const puter = await carregarPuter();
+      if (puter.auth.isSignedIn()) {
+        salvarProvedor(PROVEDORES.PUTER);
+        onContinuar();
+        return;
+      }
+      setPuterEtapa("pronto");
+    } catch (e) {
+      console.error(e);
+      setErroPuter("Não foi possível carregar o Puter. Verifique sua internet.");
+      setPuterEtapa("inicial");
+    }
+  }
+
+  // Clique 2: abre a janela de login do Puter.
+  async function handleEntrarPuter() {
+    setErroPuter("");
+    try {
+      await entrarNoPuter();
+      salvarProvedor(PROVEDORES.PUTER);
+      onContinuar();
+    } catch (e) {
+      console.error(e);
+      setErroPuter("O login no Puter não foi concluído. Se a janela não abriu, libere pop-ups para este site.");
+    }
+  }
+
+  async function handleSair() {
+    const tinhaPuter = puterCarregado();
+    apagarChaveGemini();
+    apagarProvedor();
+    setChave("");
+    if (tinhaPuter) await sairDoPuter();
     await sair();
+    if (tinhaPuter) window.location.reload(); // descarrega o script do Puter
   }
 
   return (
@@ -137,11 +187,44 @@ export default function ScreenLogin({ usuario, carregandoSessao, onContinuar }) 
             {erro && <p style={s.erro}>{erro}</p>}
           </div>
         ) : (
-          <form style={s.form} onSubmit={handleSubmit}>
+          <div style={s.form}>
             <p style={s.saudacao}>
               Olá, {usuario.nome.split(" ")[0]}.{" "}
               <button type="button" onClick={handleSair} style={s.linkBtn}>Sair</button>
             </p>
+
+            {/* Opção 1: grátis pelo Puter (cota da conta Puter do visitante) */}
+            <div style={s.inputWrap}>
+              <span style={s.label}>TESTAR GRÁTIS</span>
+              {puterEtapa === "pronto" ? (
+                <button type="button" onClick={handleEntrarPuter} className="sl-btn" style={s.btnSecundario}>
+                  <span>ENTRAR NA CONTA PUTER</span>
+                  <ArrowRight />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handlePuter}
+                  disabled={puterEtapa === "carregando"}
+                  className="sl-btn"
+                  style={{ ...s.btnSecundario, opacity: puterEtapa === "carregando" ? 0.5 : 1 }}
+                >
+                  <span>{puterEtapa === "carregando" ? "CARREGANDO O PUTER…" : "USAR O PUTER (GRÁTIS)"}</span>
+                  <ArrowRight />
+                </button>
+              )}
+              <p style={s.ajuda}>
+                {puterEtapa === "pronto"
+                  ? "Vai abrir uma janela do Puter. Crie uma conta grátis ou entre na sua."
+                  : "Sem chave: você entra com uma conta Puter grátis e usa a cota mensal dela. A foto passa pelo Puter até a IA do Google."}
+              </p>
+              {erroPuter && <p style={s.erro}>{erroPuter}</p>}
+            </div>
+
+            <div style={s.ou}><span style={s.ouLinha} /><span>ou</span><span style={s.ouLinha} /></div>
+
+            {/* Opção 2: a própria chave do Gemini */}
+          <form style={s.form} onSubmit={handleSubmit}>
             <div style={s.inputWrap}>
               <label style={s.label} htmlFor="chave-input">SUA CHAVE DO GEMINI</label>
               <input
@@ -185,10 +268,11 @@ export default function ScreenLogin({ usuario, carregandoSessao, onContinuar }) 
                 cursor: chave.trim() ? "pointer" : "not-allowed",
               }}
             >
-              <span>CONTINUAR</span>
+              <span>CONTINUAR COM MINHA CHAVE</span>
               <ArrowRight />
             </button>
           </form>
+          </div>
         )}
 
         <div style={s.rodapeWrap}>
@@ -417,6 +501,22 @@ const s = {
     color: "#C9A84C", textDecoration: "underline",
     fontSize: "13px", marginLeft: "6px",
   },
+  btnSecundario: {
+    display: "flex", alignItems: "center",
+    justifyContent: "center", gap: "10px",
+    background: "transparent", color: "#C9A84C",
+    border: "1px solid rgba(201,168,76,0.5)", borderRadius: "12px",
+    padding: "15px 24px",
+    fontSize: "12px", fontFamily: "'DM Sans', sans-serif",
+    letterSpacing: "3px", fontWeight: 700,
+    width: "100%",
+  },
+  ou: {
+    display: "flex", alignItems: "center", gap: "12px",
+    fontSize: "11px", color: "rgba(240,237,232,0.35)",
+    letterSpacing: "2px", fontFamily: "'DM Sans', sans-serif",
+  },
+  ouLinha: { flex: 1, height: "1px", background: "rgba(201,168,76,0.12)" },
   ajuda: {
     fontSize: "11px", color: "rgba(240,237,232,0.42)",
     lineHeight: 1.6, fontFamily: "'DM Sans', sans-serif",

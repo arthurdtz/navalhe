@@ -12,7 +12,8 @@
 import { supabase } from "./supabase";
 import { ApiError } from "./gemini";
 
-export { gerarCorte, ApiError } from "./gemini";
+export { ApiError } from "./gemini";
+export { gerarCorte } from "./ia";
 
 const BUCKET = "favoritos";
 const MAX_FAVORITOS = 50;
